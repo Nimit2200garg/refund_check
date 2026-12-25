@@ -1,0 +1,12 @@
+{
+  "name": "refund-check",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Checks a refund claim against the order, the customer's message and a photo before money goes back.",
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

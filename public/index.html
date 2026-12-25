@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Refund check</title>
+    <meta
+      name="description"
+      content="Give it an order, the customer's message and a photo. It says what is wrong, whether to pay or ask, and the exact refund. A student concept."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <div class="brand"><b>Refund check</b><span>Concept for Razorpay merchants</span></div>
+        <nav class="tabs" id="tabs" aria-label="Main"></nav>
+        <details class="demo" id="demo" hidden>
+          <summary>Demo controls</summary>
+          <div class="menu">
+            <button class="btn" data-a="ai" id="aiswitch">Turn the AI off</button
+            ><button class="btn" data-a="open" data-v="r26" id="gor26">Open the unreadable photo</button
+            ><button class="btn" data-a="finish" id="finish">Finish remaining claims with written replies (demo)</button
+            ><button class="btn" data-a="restart">Start again</button>
+          </div>
+        </details>
+      </div>
+    </header>
+    <p class="testbar" id="testbar" hidden>Test mode, not real AI. The answers on this page are fixed.</p>
+    <main></main>
+    <noscript><p class="wrap">This page needs JavaScript.</p></noscript>
+  </body>
+</html>
