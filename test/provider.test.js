@@ -98,6 +98,32 @@ test('gemini: 503 moves to the fallback model', async () => {
   const r = await run();
   assert.deepEqual([r.status, r.json.model], [200, 'lite-x']);
 });
+test('gemini: a slow main model gives way to the fallback model', async (t) => {
+  process.env.AI_FALLBACK_MODEL = 'lite-x';
+  const real = AbortSignal.timeout;
+  const hold = setTimeout(() => {}, 5000);
+  t.after(() => {
+    clearTimeout(hold);
+    AbortSignal.timeout = real;
+  });
+  const asked = [];
+  AbortSignal.timeout = (ms) => (asked.push(ms), real(20));
+  replies(
+    (init) => new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason))),
+    [200, gem(text)],
+  );
+  const r = await run();
+  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [25000, 45000]]);
+});
+test('gemini: only Gemini 3 models are asked to think less', async () => {
+  replies([200, gem(text)]);
+  await run();
+  assert.equal(calls[0].body.generationConfig.thinkingConfig, undefined);
+  process.env.AI_MODEL = 'gemini-3.8-flash';
+  replies([200, gem(text)]);
+  await run();
+  assert.deepEqual(calls[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'low' });
+});
 test('gemini: blocked prompts and blocked answers are refused, without a retry', async () => {
   replies([200, { promptFeedback: { blockReason: 'SAFETY' } }]);
   assert.deepEqual([(await run()).json.code, calls.length], ['refused', 1]);
@@ -179,6 +205,15 @@ test('logs hold no key, message or image', async () => {
   process.env.NODE_ENV = 'test';
   assert.equal(logged.length, 1);
   assert.deepEqual(Object.keys(JSON.parse(logged[0])), ['route', 'result', 'ms']);
+});
+test('a failed request logs the model and the reason only', async () => {
+  process.env.NODE_ENV = 'production';
+  replies([503, { error: { code: 503, message: 'secret detail', status: 'UNAVAILABLE' } }]);
+  await run();
+  process.env.NODE_ENV = 'test';
+  const { ai } = JSON.parse(logged[0]);
+  assert.deepEqual([ai.model, ai.failed, ai.status], ['flash-x', 'busy', '503 UNAVAILABLE']);
+  assert.ok(!logged.join('').includes('secret detail') && !logged.join('').includes('sekret'));
 });
 test('anthropic: request, answer and errors', async () => {
   env({ AI_PROVIDER: 'anthropic', AI_API_KEY: 'k', AI_MODEL: 'm' });

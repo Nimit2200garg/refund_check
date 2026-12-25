@@ -11,6 +11,6 @@ export default post('batch', async (body, { signal, spend, guard }) => {
   if (![1, 2, 3].includes(g)) throw new BadRequest('');
   guard();
   const cases = CASES.slice((g - 1) * 10, g * 10);
-  const { value: answers, model } = await ask(batchPrompt(cases), (r) => readBatch(r, cases), { signal, spend });
+  const { value: answers, model } = await ask(batchPrompt(cases), (r) => readBatch(r, cases), { signal, spend, firstMs: 45_000 });
   return { source: config().mode, model, answers };
 });

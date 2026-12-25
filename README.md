@@ -54,7 +54,7 @@ After changing a variable, deploy again. If the project has deployment protectio
 | `AI_PROVIDER` | yes | `gemini`, `anthropic` or `openai`. This project is set up for `gemini` |
 | `AI_API_KEY` | yes | Key from that provider. Stays on the server |
 | `AI_MODEL` | yes | A current model that can read images. Check the provider's own list |
-| `AI_FALLBACK_MODEL` | no | Same provider and key. Tried once when the main model is out of quota or too busy |
+| `AI_FALLBACK_MODEL` | no | Same provider and key. Tried once when the main model is out of quota, too busy, or takes over 25 seconds |
 | `DAILY_LIMIT` | no | Most AI requests per day, retries included. Default 200 |
 | `HOURLY_LIMIT_PER_IP` | no | Most checks per visitor per hour. Default 30 |
 | `PORT`, `HOST`, `TRUST_PROXY` | no | For `npm start` only. Set `TRUST_PROXY=1` only behind a proxy that sets the visitor's address |

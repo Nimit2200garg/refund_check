@@ -739,13 +739,17 @@ let mode; /* undefined: still finding out, 'live', 'test' (fixed answers) or 'of
 let liveOff = ''; /* why it cannot be used, in plain words */
 const MAX_PICS = 3;
 const NO_SERVER = 'Live checking needs the server part of this project, and it did not answer.';
-async function call(path, data, signal) {
+const LONGEST_MS = 100_000; /* the server gives up at 90 seconds, so past this no answer is coming */
+async function call(path, data, stop) {
   let r, d;
+  const late = AbortSignal.timeout(LONGEST_MS);
+  const signal = stop ? AbortSignal.any([stop, late]) : late;
   try {
     r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data), signal });
     d = await r.json();
   } catch (e) {
-    if (signal?.aborted) throw { message: 'Stopped. Nothing was decided.' };
+    if (stop?.aborted) throw { message: 'Stopped. Nothing was decided.' };
+    if (late.aborted) throw { message: 'The AI took too long, so nothing was decided. Please try again.' };
     throw {
       message:
         r?.status === 413
