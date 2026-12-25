@@ -84,7 +84,19 @@ Before this app was built we tried the idea on 130 invented claims, 30 of which 
 | Simple rule (above ₹800, 3 or more units, or a needed photo missing) | 16 | 33 |
 | AI check | 0 | 0 |
 
-This is not real-world accuracy. The photos were written descriptions, AI wrote the claims, and the answers did not come from the provider this app calls.
+This is not real-world accuracy. The photos were written descriptions, AI wrote the claims, and Claude gave the answers, not the model this app calls.
+
+On 25 December 2026 the deployed app ran the 30 claims of the day tab once with `gemini-3.5-flash-lite`:
+
+| Check, on those 30 | Missed, of 10 | Held for nothing, of 20 |
+| --- | --- | --- |
+| Claim form alone | 10 | 0 |
+| Simple rule | 6 | 10 |
+| This app, live | 1 | 0 |
+
+The miss was a set of four canisters. The AI saw that one was broken but passed the claim for the whole set. In the day tab the amount comes from the claim form, so approving it would have overpaid.
+
+With photos (drawings) it got the four examples right. An earlier version got the spice jars wrong: it read "4 are broken" and then saw four. That is why the app now looks at the photo before it reads the claim.
 
 ## Known limits
 
