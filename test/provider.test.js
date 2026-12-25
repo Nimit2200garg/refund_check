@@ -91,7 +91,7 @@ test('gemini: 429 with a fallback model tries it once and says which model answe
 test('gemini: 503 moves to the fallback model', async () => {
   process.env.AI_FALLBACK_MODEL = 'lite-x';
   replies([503, { error: { code: 503, message: 'The model is overloaded', status: 'UNAVAILABLE' } }]);
-  assert.deepEqual([(await run()).json.code, calls.length], ['busy', 2]);
+  assert.deepEqual([(await run()).json.code, calls.length], ['busy', 8]);
   assert.match(calls[1].url, /lite-x/);
   const busy = [503, { error: { code: 503, message: 'The model is overloaded', status: 'UNAVAILABLE' } }];
   replies(busy, [200, gem(text)]);
@@ -113,7 +113,30 @@ test('gemini: a slow main model gives way to the fallback model', async (t) => {
     [200, gem(text)],
   );
   const r = await run();
-  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [25000, 45000]]);
+  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [25000, 25000]]);
+});
+test('several fallback models take turns, and one out of quota is left out', async () => {
+  process.env.AI_FALLBACK_MODEL = 'mid-x, lite-x';
+  const busy = [503, { error: { code: 503, status: 'UNAVAILABLE' } }];
+  replies(busy, quota, busy, busy, busy, [200, gem(text)]);
+  assert.equal((await run()).json.model, 'flash-x');
+  assert.deepEqual(
+    calls.map((c) => /models\/([^:]+)/.exec(c.url)[1]),
+    ['flash-x', 'mid-x', 'lite-x', 'flash-x', 'lite-x', 'flash-x'],
+  );
+});
+test('an answer that cannot be used goes to the next model, twice at most', async () => {
+  process.env.AI_FALLBACK_MODEL = 'lite-x';
+  replies([200, gem('{}')], [200, gem(text)]);
+  assert.equal((await run()).json.model, 'lite-x');
+  replies([200, gem('{}')]);
+  assert.deepEqual([(await run()).json.code, calls.length], ['bad_answer', 2]);
+});
+test('gemini: the answer is held to a fixed shape', async () => {
+  replies([200, gem(text)]);
+  await run();
+  const shape = calls[0].body.generationConfig.responseSchema;
+  assert.deepEqual(shape.required, Object.keys(answer));
 });
 test('gemini: only Gemini 3 models are asked to think less', async () => {
   replies([200, gem(text)]);
@@ -153,7 +176,7 @@ test('gemini: a model without JSON mode is asked again without it', async () => 
   assert.equal((await run()).json.result.amount, 200);
   assert.equal(calls[1].body.generationConfig.responseMimeType, undefined);
 });
-test('gemini: bad key, unknown model and other refusals have their own words, and are not retried', async () => {
+test('gemini: bad key, unknown model and other refusals have their own words, and only busy is retried', async () => {
   const cases = [
     [
       400,
@@ -179,7 +202,7 @@ test('gemini: bad key, unknown model and other refusals have their own words, an
   for (const [status, body, code] of cases) {
     replies([status, body]);
     const r = await run();
-    assert.deepEqual([r.json.code, calls.length], [code, 1]);
+    assert.deepEqual([r.json.code, calls.length], [code, code === 'busy' ? 8 : 1]);
     assert.ok(!r.text.includes('sekret') && !r.text.includes('flash-x'));
   }
 });

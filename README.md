@@ -54,14 +54,14 @@ After changing a variable, deploy again. If the project has deployment protectio
 | `AI_PROVIDER` | yes | `gemini`, `anthropic` or `openai`. This project is set up for `gemini` |
 | `AI_API_KEY` | yes | Key from that provider. Stays on the server |
 | `AI_MODEL` | yes | A current model that can read images. Check the provider's own list |
-| `AI_FALLBACK_MODEL` | no | Same provider and key. Tried once when the main model is out of quota, too busy, or takes over 25 seconds |
+| `AI_FALLBACK_MODEL` | no | Same provider and key. One or more models, separated by commas. They take turns when a model is out of quota, too busy or slow |
 | `DAILY_LIMIT` | no | Most AI requests per day, retries included. Default 200 |
 | `HOURLY_LIMIT_PER_IP` | no | Most checks per visitor per hour. Default 30 |
 | `PORT`, `HOST`, `TRUST_PROXY` | no | For `npm start` only. Set `TRUST_PROXY=1` only behind a proxy that sets the visitor's address |
 
 `AI_PROVIDER=mock` gives fixed answers for tests. The page then says "Test mode, not real AI".
 
-Free quotas can be small, so check yours. One claim is one request, a customer reply is one more, and the 30 claims are three.
+Free quotas can be small, so check yours. One claim is one request, a customer reply is one more, and the 30 claims are three. When the provider is overloaded a claim can take up to eight.
 
 ## What is live, recorded and simulated
 
