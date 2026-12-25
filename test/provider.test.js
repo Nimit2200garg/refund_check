@@ -113,7 +113,7 @@ test('gemini: a slow main model gives way to the fallback model', async (t) => {
     [200, gem(text)],
   );
   const r = await run();
-  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [25000, 25000]]);
+  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [20000, 20000]]);
 });
 test('several fallback models take turns, and one out of quota is left out', async () => {
   process.env.AI_FALLBACK_MODEL = 'mid-x, lite-x';
@@ -138,7 +138,7 @@ test('gemini: the answer is held to a fixed shape', async () => {
   const shape = calls[0].body.generationConfig.responseSchema;
   assert.deepEqual(shape.required, Object.keys(answer));
 });
-test('gemini: only Gemini 3 models are asked to think less', async () => {
+test('gemini: only Gemini 3 models get a thinking level', async () => {
   replies([200, gem(text)]);
   await run();
   assert.equal(calls[0].body.generationConfig.thinkingConfig, undefined);
@@ -146,6 +146,10 @@ test('gemini: only Gemini 3 models are asked to think less', async () => {
   replies([200, gem(text)]);
   await run();
   assert.deepEqual(calls[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'low' });
+  process.env.AI_MODEL = 'gemini-3.5-flash-lite';
+  replies([200, gem(text)]);
+  await run();
+  assert.deepEqual(calls[0].body.generationConfig.thinkingConfig, { thinkingLevel: 'medium' });
 });
 test('gemini: blocked prompts and blocked answers are refused, without a retry', async () => {
   replies([200, { promptFeedback: { blockReason: 'SAFETY' } }]);
