@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BadRequest, judge, parseJson, readAnswer, readBatch, readRequest } from '../lib/validate.js';
-import { checkPrompt } from '../lib/prompt.js';
+import { BadRequest, judge, parseJson, readAnswer, readBatch, readLook, readRequest } from '../lib/validate.js';
+import { checkPrompt, lookPrompt } from '../lib/prompt.js';
 import { request, JPEG } from './helpers.js';
 
 const order = {
@@ -142,4 +142,41 @@ test("the customer's message stays a quoted value and never reaches the instruct
   assert.equal(data.conversation.length, 1);
   assert.equal(data.conversation[0].text, evil);
   assert.equal(p.system, checkPrompt(readRequest(request())).system);
+});
+
+/* ---------- the first look at the photos ---------- */
+const jars = { items: [{ name: 'Spice Jar', qty: 8, price: 95 }], discount: 0, shipping: 49, hours: 8 };
+const unit = (condition, item_index = 0) => ({ where: 'front row', seen: 'a jar', condition, item_index });
+const three = { units: [...Array(5).fill(unit('intact')), ...Array(3).fill(unit('broken'))], packaging: '' };
+const claim = (affected, look, o = jars, change = {}) => judge(readAnswer({ ...good, affected, ...change }, o), o, 1, readLook(look, o));
+
+test('a claim for more broken units than the first look saw is asked about, never paid', () => {
+  const r = claim([{ item_index: 0, units: 4, issue: 'broken' }], three);
+  assert.deepEqual([r.decision, r.amount, r.maybe, r.lines[0].qty], ['ask', 0, 285, 3]);
+  assert.match(r.question, /damage on 3 x Spice Jar .* you mentioned 4/);
+  assert.equal(claim([{ item_index: 0, units: 3, issue: 'broken' }], three).amount, 285);
+  const none = claim([{ item_index: 0, units: 1, issue: 'broken' }], { units: [unit('unclear')], packaging: '' });
+  assert.deepEqual([none.decision, none.maybe], ['ask', 0]);
+});
+test('an item reported missing that the first look saw is asked about', () => {
+  const r = claim([{ item_index: 0, units: 1, issue: 'missing' }], { units: Array(8).fill(unit('intact')), packaging: '' });
+  assert.equal(r.decision, 'ask');
+  const gone = claim([{ item_index: 0, units: 1, issue: 'missing' }], { units: Array(7).fill(unit('intact')), packaging: '' });
+  assert.deepEqual([gone.decision, gone.amount], ['pay', 95]);
+});
+test('the first look can only make an answer more careful', () => {
+  const r = claim([{ item_index: 0, units: 3, issue: 'broken' }], three, jars, { agrees: 'no', decision: 'ask', question: 'Which ones?' });
+  assert.deepEqual([r.decision, r.question], ['ask', 'Which ones?']);
+});
+test('the first look is never told what the customer says', () => {
+  const p = lookPrompt(readRequest(request({ turns: [{ from: 'customer', text: 'All four are smashed', photos: [0] }] })));
+  assert.ok(!(p.system + p.user).includes('smashed'));
+  assert.deepEqual(JSON.parse(p.user), {
+    ordered: [
+      { item_index: 0, name: 'Mug', units_ordered: 2 },
+      { item_index: 1, name: 'Jug', units_ordered: 1 },
+    ],
+  });
+  assert.equal(readLook({ units: [{ condition: 'smashed', item_index: 0 }] }, jars), null);
+  assert.equal(readLook({ units: [unit('intact', 5)], packaging: '' }, jars).units[0].item_index, -1);
 });

@@ -90,7 +90,7 @@ test('limit per visitor', async () => {
   assert.equal((await hit(check, { body: request(), headers: { 'x-forwarded-for': '3.3.3.3' } })).status, 200);
 });
 test('limit per day counts retries, and the health check knows', async () => {
-  process.env.DAILY_LIMIT = '3';
+  process.env.DAILY_LIMIT = '5'; // two requests for a claim with a photo, one more for a retry
   assert.equal((await hit(check, { body: say('[mock:malformed]') })).json.code, 'bad_answer');
   assert.equal((await hit(health, { method: 'GET' })).json.mode, 'test');
   assert.equal((await hit(check, { body: request() })).status, 200);

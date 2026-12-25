@@ -19,9 +19,10 @@ seller approves, asks, changes or rejects
 customer replies        --->  the whole conversation is checked again
 ```
 
-- The AI works out what happened. It never works out money.
+- The AI looks at the photos first without being told the claim, and lists every unit it sees. An AI that has read "4 are broken" tends to see four.
+- Then it works out what happened from the claim, the order and that list. It never works out money.
 - Code works out the refund: discount share, shipping only if every item is affected, never more than was paid, nothing after 48 hours.
-- Code can only make the AI's answer more careful. If message, photo and order do not agree, the result is always a question.
+- Code can only make the AI's answer more careful. If message, photo and order do not agree, or the claim is for more damaged units than the first look saw, the result is always a question.
 - When the seller changes or rejects an answer, a short note about it goes along with later checks. The list is on the page and each note can be removed.
 
 The second tab, "A day of claims", shows 30 invented claims with recorded AI answers: a queue, an approval step and an end-of-day summary. "Run these 30 live" sends them to the AI again in 3 requests and shows which verdicts differ.
@@ -61,7 +62,7 @@ After changing a variable, deploy again. If the project has deployment protectio
 
 `AI_PROVIDER=mock` gives fixed answers for tests. The page then says "Test mode, not real AI".
 
-Free quotas can be small, so check yours. One claim is one request, a customer reply is one more, and the 30 claims are three. When the provider is overloaded a claim can take up to eight.
+Free quotas can be small, so check yours. A claim with a photo is two requests, a customer reply is two more, and the 30 claims are three. When the provider is overloaded a claim can take more.
 
 ## What is live, recorded and simulated
 

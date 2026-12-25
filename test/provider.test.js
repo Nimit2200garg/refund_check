@@ -23,12 +23,20 @@ let calls;
 const replies = (...list) => {
   calls = [];
   globalThis.fetch = async (url, init) => {
+    // the first look at the photos sees nothing here, so that each test is about the main question
+    if (init.body.includes('Nobody has told you')) return new Response(JSON.stringify(shaped(String(url), '{"units":[],"packaging":""}')), { status: 200 });
     calls.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
     const r = list[Math.min(calls.length, list.length) - 1];
     if (typeof r === 'function') return r(init);
     return new Response(typeof r[1] === 'string' ? r[1] : JSON.stringify(r[1]), { status: r[0] });
   };
 };
+const shaped = (url, t) =>
+  url.includes('googleapis')
+    ? gem(t)
+    : url.includes('anthropic')
+      ? { content: [{ type: 'text', text: t }], stop_reason: 'end_turn' }
+      : { choices: [{ message: { content: t }, finish_reason: 'stop' }] };
 const run = () => hit(check, { body: request() });
 const gem = (t, extra = {}) => ({ candidates: [{ content: { role: 'model', parts: [{ text: t }] }, finishReason: 'STOP', ...extra }] });
 const quota = [429, { error: { code: 429, message: 'You exceeded your current quota', status: 'RESOURCE_EXHAUSTED' } }];
@@ -113,7 +121,7 @@ test('gemini: a slow main model gives way to the fallback model', async (t) => {
     [200, gem(text)],
   );
   const r = await run();
-  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [20000, 20000]]);
+  assert.deepEqual([r.status, r.json.model, asked], [200, 'lite-x', [20000, 20000, 20000]]);
 });
 test('several fallback models take turns, and one out of quota is left out', async () => {
   process.env.AI_FALLBACK_MODEL = 'mid-x, lite-x';
