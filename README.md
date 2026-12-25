@@ -1,6 +1,10 @@
 # Refund check
 
+**The last look before the money leaves.** Try it live: [refund-check-beige.vercel.app](https://refund-check-beige.vercel.app)
+
 Give it an order, the customer's message and a photo. It says which item has a problem, how many, what is wrong, whether to pay or ask, the exact refund in rupees, and the message to send. A person approves everything.
+
+<img src="docs/result.png" width="560" alt="The answer for a cracked bowl: refund ₹420, with the evidence and an approve button">
 
 A student concept for Razorpay merchants. It is not a Razorpay product and is not connected to Razorpay.
 
